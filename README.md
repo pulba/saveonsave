@@ -1,0 +1,70 @@
+# DV (Downloader Video)
+
+Tool CLI Python untuk crawl daftar video creator dari `shortnakal.com` dan mengunduh stream HLS (`.m3u8`) menjadi `.mp4` menggunakan `ffmpeg`.
+
+## Prasyarat
+
+- Python 3
+- Library `requests`:
+  ```powershell
+  pip install requests
+  ```
+- `ffmpeg` terpasang dan tersedia di `PATH`
+
+## Cara Pakai
+
+Jalankan menu utama:
+
+```powershell
+python main.py
+```
+
+Pilihan menu:
+1. **Extract & Crawl** — Ambil daftar video baru dari link creator (contoh: `http://shortnakal.com/creator/zetzahra`), username langsung (contoh: `zetzahra`), atau kosongkan untuk membaca `raw_curl.txt` (mendukung format cURL maupun PowerShell `Invoke-WebRequest`). Otomatis melewati item yang sudah tercatat di `archive.json` atau sudah ada di `downloads/` dan berhenti lebih awal saat mencapai postingan lama. Hasil disimpan ke `metadata.json` dan `links.txt`.
+2. **Download Video** — Mengunduh video dari `metadata.json` (atau fallback ke `links.txt`) ke folder `downloads/<creator>/` (skip otomatis jika sudah ada di `archive.json` atau di disk, dan mencatat ID yang selesai ke `archive.json`).
+3. **Jalankan Semua** — Crawl lalu langsung download.
+
+### Menjalankan Skrip Secara Langsung
+
+- Crawl creator tertentu:
+  ```powershell
+  python run_curls.py zetzahra
+  ```
+- Download dari `metadata.json` / `links.txt`:
+  ```powershell
+  python downloader.py
+  ```
+
+## Struktur File
+
+- `main.py` — Menu CLI interaktif.
+- `run_curls.py` — Crawler API paginasi (`cursor`) dan parser `raw_curl.txt` / URL / username creator.
+- `downloader.py` — Downloader `.m3u8` ke `.mp4` via `ffmpeg` (mendukung segmen non-standar seperti `.png`) dan pencatat `archive.json`.
+- `sync_telegram.py` — Crawl video baru, remux ke folder temporer, kirim langsung ke Bot Telegram per Topic creator (auto hapus file temp), lalu simpan ID ke `archive.json` dan `topics.json`.
+- `topics.json` — Mapping `creator` → `message_thread_id` Topic Telegram (otomatis dibuat jika ada creator baru).
+- `creators.txt` — Daftar creator default untuk `sync_telegram.py` / GitHub Actions.
+- `web/` — Halaman frontend statis (HTML/CSS/JS) untuk Cloudflare Pages guna memicu GitHub Actions, melihat status workflow runs, dan memantau `archive.json`.
+- `.github/workflows/sync-telegram.yml` — Workflow GitHub Actions untuk sync otomatis ke Telegram dan commit `archive.json` serta `topics.json`.
+- `extractor.py` — Ekstraktor regex URL stream dari `raw_curl.txt` ke `links.txt`.
+- `har_extractor.py` — Ekstraktor regex URL stream dari file `data.har` ke `links.txt`.
+
+## Sinkronisasi Otomatis ke Telegram (GitHub Actions)
+
+1. Push repo ini ke GitHub (**jangan** commit `raw_curl.txt` atau `downloads/` — sudah diblokir di `.gitignore`).
+2. Tambahkan **Repository Secrets** di GitHub (`Settings` → `Secrets and variables` → `Actions`):
+   - `TELEGRAM_BOT_TOKEN` — Token bot dari `@BotFather`.
+   - `TELEGRAM_CHAT_ID` — ID chat/group/channel tujuan (pastikan bot sudah jadi member/admin).
+   - `TELEGRAM_THREAD_ID` *(opsional)* — ID topic jika mengirim ke Telegram Group Forum.
+3. Isi username/link creator di `creators.txt` (atau masukkan saat trigger manual).
+4. Buka tab **Actions** → **Sync Videos to Telegram** → **Run workflow**. Video akan diunduh ke temp runner, dikirim ke Telegram dengan nama `<title>.mp4` + tag `#<creator>`, lalu `archive.json` otomatis di-commit ulang agar video lama tidak terkirim lagi.
+
+*(Catatan: Telegram Bot API standar membatasi ukuran maksimal **50 MB** per video.)*
+
+## Frontend Control Panel (Cloudflare Pages)
+
+Halaman web statis tersedia di folder `web/`:
+- **Preview lokal**: jalankan `python -m http.server 8080 -d web` lalu buka `http://localhost:8080`.
+- **Deploy ke Cloudflare Pages**:
+  1. Hubungkan repo GitHub ke **Cloudflare Pages**.
+  2. Biarkan **Build command** kosong, dan isi **Build output directory** dengan `web` (hanya folder `web/` yang dipublikasikan).
+  3. Di halaman web, masukkan `owner/repo`, branch (`main`), dan **GitHub PAT** (izin *Actions: Read and write* + *Contents: Read* jika repo private) untuk memicu workflow langsung dari browser.

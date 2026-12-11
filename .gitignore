@@ -1,0 +1,11 @@
+downloads/
+__pycache__/
+*.py[cod]
+*.mp4
+*.har
+.env
+.agents/
+raw_curl.txt
+metadata.json
+links.txt
+debug_urls.txt

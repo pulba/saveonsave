@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DV Sync — Telegram Control Panel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>DV Sync</h1>
+        <p class="subtitle">Trigger GitHub Actions untuk crawl &amp; kirim video baru ke Telegram</p>
+      </div>
+      <div class="header-actions">
+        <span id="repoBadge" class="badge badge-muted">Repo belum diatur</span>
+        <button id="refreshBtn" type="button" class="btn btn-secondary">Refresh</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <h2>1. Koneksi GitHub</h2>
+        <form id="configForm" class="stack">
+          <div class="field">
+            <label for="repoInput">Repository (owner/repo)</label>
+            <input id="repoInput" type="text" placeholder="contoh: username/dv" autocomplete="off" required />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="branchInput">Branch</label>
+              <input id="branchInput" type="text" value="main" autocomplete="off" required />
+            </div>
+            <div class="field">
+              <label for="tokenInput">GitHub PAT (Actions: Write)</label>
+              <input id="tokenInput" type="password" placeholder="ghp_... atau github_pat_..." autocomplete="off" />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn-secondary">Simpan Pengaturan</button>
+            <button id="clearTokenBtn" type="button" class="btn btn-ghost">Hapus Token</button>
+          </div>
+          <p class="hint">Pengaturan disimpan lokal di browser (<code>localStorage</code>), tidak dikirim ke server lain.</p>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>2. Jalankan Sync ke Telegram</h2>
+        <form id="dispatchForm" class="stack">
+          <div class="field">
+            <label for="creatorsInput">Creator (username atau URL, pisah koma)</label>
+            <input id="creatorsInput" type="text" placeholder="Kosongkan untuk memakai creators.txt" autocomplete="off" />
+          </div>
+          <div id="quickChips" class="chips" aria-label="Daftar creator cepat"></div>
+          <div class="actions">
+            <button id="dispatchBtn" type="submit" class="btn btn-primary">Kirim Video Baru ke Telegram</button>
+          </div>
+          <p id="dispatchStatus" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-head">
+          <h2>Riwayat Workflow Runs</h2>
+          <span id="pollingBadge" class="badge badge-muted">Idle</span>
+        </div>
+        <div id="runsContainer" class="list">
+          <p class="empty">Isi repository untuk melihat status GitHub Actions.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Arsip Terkirim (<code>archive.json</code>)</h2>
+          <span id="archiveTotalBadge" class="badge badge-muted">0 video</span>
+        </div>
+        <div id="archiveContainer" class="list">
+          <p class="empty">Belum ada data arsip.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+name: Sync Videos to Telegram
+
+on:
+  workflow_dispatch:
+    inputs:
+      creators:
+        description: "Username atau URL creator (pisah koma, kosongkan untuk pakai creators.txt)"
+        required: false
+        default: ""
+  # Aktifkan jadwal otomatis dengan menghapus tanda # di bawah (UTC, contoh tiap 6 jam):
+  # schedule:
+  #   - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install requests
+
+      - name: Crawl and send new videos to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
+          CREATORS: ${{ github.event.inputs.creators }}
+        run: python sync_telegram.py
+
+      - name: Commit updated archive.json and topics.json
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add archive.json topics.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update archive and topics"
+            git push
+          fi

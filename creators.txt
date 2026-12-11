@@ -1,0 +1,5 @@
+# Masukkan username atau URL creator (satu per baris).
+# Baris diawali # diabaikan.
+zetzahra
+induyyy
+fela
