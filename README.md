@@ -43,7 +43,8 @@ Pilihan menu:
 - `sync_telegram.py` — Crawl video baru, remux ke folder temporer, kirim langsung ke Bot Telegram per Topic creator (auto hapus file temp), lalu simpan ID ke `archive.json` dan `topics.json`.
 - `topics.json` — Mapping `creator` → `message_thread_id` Topic Telegram (otomatis dibuat jika ada creator baru).
 - `creators.txt` — Daftar creator default untuk `sync_telegram.py` / GitHub Actions.
-- `web/` — Halaman frontend statis (HTML/CSS/JS) untuk Cloudflare Pages guna memicu GitHub Actions, melihat status workflow runs, dan memantau `archive.json`.
+- `web/` — Halaman frontend statis untuk Cloudflare Pages (`Cek Video Baru`, trigger GitHub Actions, status workflow runs, dan `archive.json`).
+- `functions/` — Cloudflare Pages Functions (`/api/check`, `/api/dispatch`, `/api/status`) agar `GITHUB_PAT` tersimpan aman di server Cloudflare dan bisa cek video baru langsung tanpa perlu input repo/token di browser.
 - `.github/workflows/sync-telegram.yml` — Workflow GitHub Actions untuk sync otomatis ke Telegram dan commit `archive.json` serta `topics.json`.
 - `extractor.py` — Ekstraktor regex URL stream dari `raw_curl.txt` ke `links.txt`.
 - `har_extractor.py` — Ekstraktor regex URL stream dari file `data.har` ke `links.txt`.
@@ -62,9 +63,12 @@ Pilihan menu:
 
 ## Frontend Control Panel (Cloudflare Pages)
 
-Halaman web statis tersedia di folder `web/`:
+Halaman web tersedia di `web/` bersama backend ringan di `functions/`:
 - **Preview lokal**: jalankan `python -m http.server 8080 -d web` lalu buka `http://localhost:8080`.
 - **Deploy ke Cloudflare Pages**:
   1. Hubungkan repo GitHub ke **Cloudflare Pages**.
-  2. Biarkan **Build command** kosong, dan isi **Build output directory** dengan `web` (hanya folder `web/` yang dipublikasikan).
-  3. Di halaman web, masukkan `owner/repo`, branch (`main`), dan **GitHub PAT** (izin *Actions: Read and write* + *Contents: Read* jika repo private) untuk memicu workflow langsung dari browser.
+  2. Biarkan **Build command** kosong, dan isi **Build output directory** dengan `web` (Cloudflare otomatis memuat `/functions` di root).
+  3. Tambahkan **Environment variables** (Secret) di Cloudflare Pages (*Settings → Variables and Secrets*):
+     - `GITHUB_PAT` — GitHub Personal Access Token dengan izin *Actions: Read & write* + *Contents: Read* pada repo `pulba/saveonsave`.
+     - `ADMIN_PIN` *(opsional)* — PIN pengaman jika ingin membatasi siapa yang bisa klik **Kirim ke Telegram** dari URL publik.
+  4. Buka `https://saveonsave.pages.dev/`, langsung ketik username/URL creator → klik **Cek Video Baru** atau **Kirim ke Telegram**.

@@ -11,55 +11,64 @@
     <header class="header">
       <div>
         <h1>DV Sync</h1>
-        <p class="subtitle">Trigger GitHub Actions untuk crawl &amp; kirim video baru ke Telegram</p>
+        <p class="subtitle">Cek postingan baru &amp; kirim otomatis ke Topic Telegram</p>
       </div>
       <div class="header-actions">
-        <span id="repoBadge" class="badge badge-muted">Repo belum diatur</span>
+        <span id="repoBadge" class="badge badge-muted">pulba/saveonsave@main</span>
         <button id="refreshBtn" type="button" class="btn btn-secondary">Refresh</button>
+        <button id="settingsToggleBtn" type="button" class="btn btn-ghost">Pengaturan</button>
       </div>
     </header>
 
-    <section class="grid">
-      <article class="card">
-        <h2>1. Koneksi GitHub</h2>
-        <form id="configForm" class="stack">
+    <article id="settingsCard" class="card settings-card" hidden>
+      <div class="card-head">
+        <h2>Pengaturan Opsional</h2>
+        <span id="serverTokenBadge" class="badge badge-muted">Cek mode...</span>
+      </div>
+      <form id="configForm" class="stack">
+        <div class="row-3">
           <div class="field">
-            <label for="repoInput">Repository (owner/repo)</label>
-            <input id="repoInput" type="text" placeholder="contoh: username/dv" autocomplete="off" required />
+            <label for="pinInput">Admin PIN (jika diaktifkan)</label>
+            <input id="pinInput" type="password" placeholder="Opsional" autocomplete="off" />
           </div>
-          <div class="row">
-            <div class="field">
-              <label for="branchInput">Branch</label>
-              <input id="branchInput" type="text" value="main" autocomplete="off" required />
-            </div>
-            <div class="field">
-              <label for="tokenInput">GitHub PAT (Actions: Write)</label>
-              <input id="tokenInput" type="password" placeholder="ghp_... atau github_pat_..." autocomplete="off" />
-            </div>
+          <div class="field">
+            <label for="tokenInput">Fallback GitHub PAT (jika belum diset di Cloudflare)</label>
+            <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off" />
           </div>
-          <div class="actions">
-            <button type="submit" class="btn btn-secondary">Simpan Pengaturan</button>
-            <button id="clearTokenBtn" type="button" class="btn btn-ghost">Hapus Token</button>
+          <div class="field">
+            <label for="repoInput">Repository</label>
+            <input id="repoInput" type="text" value="pulba/saveonsave" autocomplete="off" />
           </div>
-          <p class="hint">Pengaturan disimpan lokal di browser (<code>localStorage</code>), tidak dikirim ke server lain.</p>
-        </form>
-      </article>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-secondary">Simpan</button>
+          <button id="clearTokenBtn" type="button" class="btn btn-ghost">Hapus Token/PIN</button>
+          <span class="hint">Disimpan lokal di browser (<code>localStorage</code>).</span>
+        </div>
+      </form>
+    </article>
 
-      <article class="card">
-        <h2>2. Jalankan Sync ke Telegram</h2>
-        <form id="dispatchForm" class="stack">
-          <div class="field">
-            <label for="creatorsInput">Creator (username atau URL, pisah koma)</label>
-            <input id="creatorsInput" type="text" placeholder="Kosongkan untuk memakai creators.txt" autocomplete="off" />
-          </div>
-          <div id="quickChips" class="chips" aria-label="Daftar creator cepat"></div>
-          <div class="actions">
-            <button id="dispatchBtn" type="submit" class="btn btn-primary">Kirim Video Baru ke Telegram</button>
-          </div>
-          <p id="dispatchStatus" class="status" role="status" aria-live="polite"></p>
-        </form>
-      </article>
-    </section>
+    <article class="card main-card">
+      <h2>Cek &amp; Kirim Video Baru</h2>
+      <form id="dispatchForm" class="stack">
+        <div class="field">
+          <label for="creatorsInput">Username atau URL Creator</label>
+          <input
+            id="creatorsInput"
+            type="text"
+            placeholder="Contoh: induyyy, zetzahra atau https://shortnakal.com/creator/adrianasuci (kosong = pakai creators.txt)"
+            autocomplete="off"
+          />
+        </div>
+        <div id="quickChips" class="chips" aria-label="Daftar creator cepat"></div>
+        <div class="actions">
+          <button id="checkBtn" type="button" class="btn btn-secondary">Cek Video Baru</button>
+          <button id="dispatchBtn" type="submit" class="btn btn-primary">Kirim ke Telegram</button>
+        </div>
+        <p id="dispatchStatus" class="status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="checkResult" class="check-result" hidden></div>
+    </article>
 
     <section class="grid">
       <article class="card">
@@ -68,7 +77,7 @@
           <span id="pollingBadge" class="badge badge-muted">Idle</span>
         </div>
         <div id="runsContainer" class="list">
-          <p class="empty">Isi repository untuk melihat status GitHub Actions.</p>
+          <p class="empty">Memuat riwayat workflow...</p>
         </div>
       </article>
 
@@ -78,7 +87,7 @@
           <span id="archiveTotalBadge" class="badge badge-muted">0 video</span>
         </div>
         <div id="archiveContainer" class="list">
-          <p class="empty">Belum ada data arsip.</p>
+          <p class="empty">Memuat arsip...</p>
         </div>
       </article>
     </section>

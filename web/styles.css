@@ -78,7 +78,7 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 16px;
-  margin-bottom: 16px;
+  margin-top: 16px;
 }
 
 .card {
@@ -88,22 +88,20 @@ h2 {
   padding: 18px;
 }
 
+.settings-card {
+  margin-bottom: 16px;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.row {
+.row-3 {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
-}
-
-@media (max-width: 560px) {
-  .row {
-    grid-template-columns: 1fr;
-  }
 }
 
 .field {
@@ -119,7 +117,7 @@ label {
 
 input {
   width: 100%;
-  padding: 9px 11px;
+  padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
@@ -169,6 +167,10 @@ input:focus {
   background: transparent;
   color: var(--muted);
   border-color: var(--border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--text);
 }
 
 .chips {
@@ -237,6 +239,14 @@ input:focus {
   border: 1px solid var(--border);
 }
 
+.list-item.clickable {
+  cursor: pointer;
+}
+
+.list-item.clickable:hover {
+  border-color: var(--accent);
+}
+
 .list-item a {
   color: var(--accent);
   text-decoration: none;
@@ -250,6 +260,31 @@ input:focus {
 .item-meta {
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+.check-result {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.check-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.check-titles {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  max-height: 180px;
+  overflow-y: auto;
 }
 
 .hint,
