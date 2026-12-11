@@ -70,7 +70,7 @@ def _resolve_thread_id(token, chat_id, creator, topics, fallback_thread_id=None)
 
 
 def _send_telegram_video(token, chat_id, file_path, title, creator, thread_id=None):
-    """Upload a video to Telegram Bot API sendVideo, retrying once on 429 flood wait."""
+    """Upload a video to Telegram Bot API sendVideo, retrying on 429 and transient network errors."""
     url = f"https://api.telegram.org/bot{token}/sendVideo"
     tag = re.sub(r'[^0-9A-Za-z_]', '', creator or '')
     caption = f"{title}\n#{tag}" if tag else title
@@ -83,23 +83,37 @@ def _send_telegram_video(token, chat_id, file_path, title, creator, thread_id=No
     if thread_id is not None:
         data['message_thread_id'] = str(thread_id)
 
-    for attempt in range(2):
-        with open(file_path, 'rb') as f:
-            resp = requests.post(
-                url,
-                data=data,
-                files={'video': (f"{title}.mp4", f, 'video/mp4')},
-                timeout=300,
-            )
+    last_err = "Upload gagal setelah beberapa percobaan"
+    max_attempts = 4
+    for attempt in range(max_attempts):
+        try:
+            with open(file_path, 'rb') as f:
+                resp = requests.post(
+                    url,
+                    data=data,
+                    files={'video': (f"{title}.mp4", f, 'video/mp4')},
+                    timeout=300,
+                )
+        except requests.RequestException as e:
+            last_err = str(e)
+            if attempt < max_attempts - 1:
+                wait = 2 * (attempt + 1)
+                print(f"Koneksi terputus ({title}), coba lagi dalam {wait}s...")
+                time.sleep(wait)
+                continue
+            return False, last_err
 
-        if resp.status_code == 429 and attempt == 0:
+        if resp.status_code == 429:
             try:
                 wait = int(resp.json().get('parameters', {}).get('retry_after', 5))
             except Exception:
                 wait = 5
-            print(f"Rate limit Telegram, tunggu {wait}s...")
-            time.sleep(wait + 1)
-            continue
+            last_err = f"Rate limit ({wait}s)"
+            if attempt < max_attempts - 1:
+                print(f"Rate limit Telegram, tunggu {wait}s...")
+                time.sleep(wait + 1)
+                continue
+            return False, last_err
 
         try:
             payload = resp.json()
@@ -110,7 +124,7 @@ def _send_telegram_video(token, chat_id, file_path, title, creator, thread_id=No
             return True, None
         return False, payload.get('description') or f"HTTP {resp.status_code}"
 
-    return False, "Rate limit retry exhausted"
+    return False, last_err
 
 
 def sync_to_telegram(targets):

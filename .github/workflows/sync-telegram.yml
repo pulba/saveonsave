@@ -38,7 +38,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
           CREATORS: ${{ github.event.inputs.creators }}
-        run: python sync_telegram.py
+        run: python -u sync_telegram.py
 
       - name: Commit updated archive.json and topics.json
         if: always()
