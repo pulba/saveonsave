@@ -142,7 +142,7 @@ function renderQuickChips(creators) {
 }
 
 function renderArchive(archive) {
-  const entries = Object.entries(archive || {});
+  const entries = Object.entries(archive || {}).filter(([k]) => !k.startsWith('terabox:'));
   const total = entries.reduce((acc, [, ids]) => acc + (Array.isArray(ids) ? ids.length : 0), 0);
   els.archiveTotalBadge.textContent = `${total} video`;
 
@@ -259,7 +259,7 @@ async function refreshDashboard() {
       renderArchive(data.archive);
     }
 
-    const chipSet = new Set([...(data.creators || []), ...Object.keys(data.archive || {})]);
+    const chipSet = new Set([...(data.creators || []), ...Object.keys(data.archive || {}).filter((k) => !k.startsWith('terabox:'))]);
     renderQuickChips([...chipSet]);
     return;
   }
@@ -283,7 +283,7 @@ async function refreshDashboard() {
     const raw = await directGithubFetch(`/contents/archive.json?ref=${encodeURIComponent(branch)}`, { raw: true });
     const archive = JSON.parse(raw);
     renderArchive(archive);
-    Object.keys(archive).forEach((c) => chipSet.add(c));
+    Object.keys(archive).filter((c) => !c.startsWith('terabox:')).forEach((c) => chipSet.add(c));
   } catch (err) {
     renderEmpty(els.archiveContainer, err.message);
   }
@@ -455,6 +455,152 @@ els.clearTokenBtn.addEventListener('click', () => {
 });
 
 els.refreshBtn.addEventListener('click', refreshDashboard);
+
+// --- Terabox tanpa install ---
+const tbEls = {
+  form: document.getElementById('teraboxForm'),
+  input: document.getElementById('teraboxInput'),
+  btn: document.getElementById('teraboxBtn'),
+  status: document.getElementById('teraboxStatus'),
+  result: document.getElementById('teraboxResult'),
+};
+
+function tbStatus(text, type = '') {
+  tbEls.status.textContent = text;
+  tbEls.status.className = 'status' + (type ? ` status-${type}` : '');
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let i = 0;
+  while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i += 1; }
+  return `${bytes.toFixed(i ? 1 : 0)} ${units[i]}`;
+}
+
+async function tbApi(path, options = {}) {
+  const { pin } = getConfig();
+  const headers = { ...(options.headers || {}) };
+  if (pin) headers['X-Admin-Pin'] = pin;
+  const res = await fetch(path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+let tbCurrentDir = '';
+
+async function tbSendTelegram(fsIds, btn) {
+  btn.disabled = true;
+  tbStatus('Mengirim trigger ke GitHub Actions...');
+  try {
+    const { token } = getConfig();
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['X-GitHub-Token'] = token;
+    await tbApi('/api/terabox', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        action: 'telegram',
+        url: tbEls.input.value.trim(),
+        dir: tbCurrentDir,
+        fsIds,
+      }),
+    });
+    tbStatus('Workflow Terabox dimulai, file dikirim ke Telegram dari GitHub Actions. Cek Riwayat Workflow Runs.', 'ok');
+    setTimeout(refreshDashboard, 2500);
+  } catch (err) {
+    tbStatus(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function tbDownload(item, btn) {
+  btn.disabled = true;
+  tbStatus(`Menyiapkan download ${item.name}...`);
+  try {
+    const data = await tbApi('/api/terabox', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: tbEls.input.value.trim(), fsId: item.fsId }),
+    });
+    window.open(data.dlink, '_blank', 'noopener');
+    tbStatus('Download dimulai di tab baru.', 'ok');
+  } catch (err) {
+    tbStatus(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function tbList(dir = '') {
+  const link = tbEls.input.value.trim();
+  if (!link) { tbStatus('Tempel link Terabox dulu.', 'err'); return; }
+  tbEls.btn.disabled = true;
+  tbStatus('Membuka link Terabox...');
+  try {
+    const q = new URLSearchParams({ url: link });
+    if (dir) q.set('dir', dir);
+    const data = await tbApi(`/api/terabox?${q}`);
+    tbCurrentDir = data.dir === '/' ? '' : data.dir;
+    tbEls.result.hidden = false;
+    tbEls.result.replaceChildren();
+    if (!data.items.length) renderEmpty(tbEls.result, 'Folder kosong.');
+    const fileIds = data.items.filter((i) => !i.isdir).map((i) => i.fsId);
+    if (fileIds.length > 1) {
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'btn btn-primary';
+      allBtn.textContent = `Kirim Semua (${fileIds.length} file) ke Telegram`;
+      allBtn.addEventListener('click', () => tbSendTelegram(fileIds, allBtn));
+      tbEls.result.appendChild(allBtn);
+    }
+    for (const item of data.items) {
+      const row = document.createElement('div');
+      row.className = 'list-item' + (item.isdir ? ' clickable' : '');
+      const left = document.createElement('div');
+      const name = document.createElement('div');
+      name.textContent = (item.isdir ? '📁 ' : '') + item.name;
+      const meta = document.createElement('div');
+      meta.className = 'item-meta';
+      meta.textContent = item.isdir ? 'Folder, klik untuk buka' : fmtSize(item.size);
+      left.append(name, meta);
+      row.appendChild(left);
+      if (item.isdir) {
+        row.addEventListener('click', () => tbList(item.path));
+      } else {
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary';
+        btn.textContent = 'Download';
+        btn.addEventListener('click', () => tbDownload(item, btn));
+        const tgBtn = document.createElement('button');
+        tgBtn.type = 'button';
+        tgBtn.className = 'btn btn-primary';
+        tgBtn.textContent = 'Ke Telegram';
+        tgBtn.addEventListener('click', () => tbSendTelegram([item.fsId], tgBtn));
+        actions.append(btn, tgBtn);
+        row.appendChild(actions);
+      }
+      tbEls.result.appendChild(row);
+    }
+    tbStatus(
+      data.canDownload
+        ? `${data.items.length} item di ${data.dir}`
+        : `${data.items.length} item di ${data.dir}. Download butuh secret TERABOX_NDUS dulu.`,
+      'ok',
+    );
+  } catch (err) {
+    tbStatus(err.message, 'err');
+  } finally {
+    tbEls.btn.disabled = false;
+  }
+}
+
+tbEls.form.addEventListener('submit', (e) => { e.preventDefault(); tbList(); });
 
 (function init() {
   const saved = loadConfig();

@@ -72,3 +72,23 @@ Halaman web tersedia di `web/` bersama backend ringan di `functions/`:
      - `GITHUB_PAT` — GitHub Personal Access Token dengan izin *Actions: Read & write* + *Contents: Read* pada repo `pulba/saveonsave`.
      - `ADMIN_PIN` *(opsional)* — PIN pengaman jika ingin membatasi siapa yang bisa klik **Kirim ke Telegram** dari URL publik.
   4. Buka `https://saveonsave.pages.dev/`, langsung ketik username/URL creator → klik **Cek Video Baru** atau **Kirim ke Telegram**.
+
+## Terabox Tanpa Install
+
+Panel web punya kartu **Terabox Tanpa Install**: tempel link share Terabox
+(`1024tera.com`, `terabox.com`, dll), klik **Lihat File**, folder bisa
+ditelusuri dan file punya tombol **Download** (`functions/api/terabox.js`).
+
+- Lihat daftar file: jalan tanpa login/akun.
+- Download langsung: Terabox menolak request anonim (`errno 2`), jadi perlu
+  cookie `ndus` dari akun Terabox yang sudah login di browser, disimpan
+  sebagai secret `TERABOX_NDUS` di Cloudflare Pages (Settings → Variables
+  and Secrets). Jangan commit nilai cookie ini ke repo.
+- Jika `ADMIN_PIN` diaktifkan, endpoint ini ikut terkunci PIN yang sama.
+- Tombol **Ke Telegram** per file / **Kirim Semua** menjalankan workflow
+  `terabox-telegram.yml` (`terabox_telegram.py`): download di GitHub Actions
+  lalu kirim ke topic Telegram bernama foldernya, arsip anti-dobel di
+  `archive.json` (kunci `terabox:<surl>`), file >50 MB dilewati (batas bot).
+  Untuk mode ini cookie yang sama juga disimpan sebagai Actions secret
+  `TERABOX_NDUS` di GitHub (Settings → Secrets and variables → Actions),
+  selain secret Cloudflare untuk download langsung ke HP.
